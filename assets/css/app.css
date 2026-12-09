@@ -1,0 +1,1934 @@
+/* ============================================================
+   Bus Portal design system — "Night Road & Kente Gold"
+   Light mode = harmattan day. Dark mode = night highway.
+   One gold accent for what matters; everything else stays quiet.
+   ============================================================ */
+
+/* Roboto — the same typeface YouTube's own UI uses (Netflix's "Netflix
+   Sans" is a proprietary in-house font with no license to redistribute,
+   so it isn't an option here; Roboto is the closest open, self-hostable
+   match to that general look and reads cleanly at the small sizes this
+   UI leans on). Self-hosted as two variable-weight files under
+   assets/fonts — NOT loaded from Google Fonts or any CDN, because this
+   app has to render with the bus's Wi-Fi hotspot as the only network in
+   range, no internet behind it. Each file is a single variable font
+   covering the full 100–900 weight range, so one @font-face per subset
+   is enough for every weight already used across this stylesheet
+   (400/600/700/800/900) — no separate file per weight. Two subsets:
+   "latin" for everyday English text, "latin-ext" for the accented
+   characters that show up in Ghanaian names and places (é, ǝ, etc.);
+   both are needed, neither one alone covers both cases. */
+@font-face {
+  font-family: "Roboto Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../fonts/roboto-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Roboto Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../fonts/roboto-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --gold: #E8A93D;
+  --gold-deep: #C98B1E;
+  --on-gold: #221703;
+  --green: #1E7A5A;
+  --danger: #C6453C;
+
+  --bg: #F2F3F6;
+  --surface: #FFFFFF;
+  --surface-2: #EAECF0;
+  --ink: #1C232E;
+  --muted: #5A6472;
+  --line: #E0E3E9;
+  --shadow: 0 1px 3px rgba(20, 26, 35, 0.10);
+
+  --radius: 14px;
+  --radius-sm: 9px;
+  --tap: 48px;              /* minimum touch target (Fitts) */
+  --maxw: 640px;
+  --maxw-wide: 1200px;
+  --font: "Roboto Variable", Roboto, system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+
+  /* Desktop sidebar rail width — one variable driving every rule that
+     needs to know how wide the rail currently is (content offset,
+     miniplayer/toast position, the rail itself), so the collapsed state
+     below only has to override this once rather than duplicating each
+     of those rules. */
+  --rail-w: 230px;
+  --rail-w-mini: 78px;
+
+  /* Rendered height of .topbar (42px icon-btn + 10px top/bottom padding on
+     .topbar-inner + 1px border-bottom = 63px, confirmed against the actual
+     rendered layout) — the offset the sticky search bar/category pills
+     below need so they tuck in just under the topbar instead of sliding
+     underneath it. */
+  --topbar-h: 63px;
+}
+
+/* Collapsed sidebar — toggled by the hamburger button in the topbar
+   (sidebar-toggle.js sets this attribute and remembers the choice in
+   localStorage). Only meaningful once the 900px breakpoint below turns
+   the tab bar into a rail at all. */
+html[data-sidebar="collapsed"] { --rail-w: var(--rail-w-mini); }
+
+[data-theme="dark"] {
+  --bg: #0F141B;
+  --surface: #171E28;
+  --surface-2: #202935;
+  --ink: #ECEFF3;
+  --muted: #97A1AE;
+  --line: #263041;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.55;
+  min-height: 100vh;
+}
+
+img, video { max-width: 100%; }
+
+a { color: inherit; }
+
+/* ---------- Layout shell ---------- */
+
+.wrap {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 16px 96px; /* room for bottom nav */
+}
+
+/* Scrolls away with the page on phones, where it competes with thumb reach
+   for very little payoff (the bottom tab bar already stays put). It only
+   pins to the top once there's a desktop rail alongside it to justify a
+   persistent header — see the min-width: 900px rule below. */
+.topbar {
+  position: static;
+  z-index: 20;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+/* Home is the one page kept short and revisited constantly, so its topbar
+   stays pinned even on phones — everywhere else the extra scroll room wins. */
+body.is-home .topbar {
+  position: sticky;
+  top: 0;
+}
+
+.topbar-inner {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-size: 18px;
+}
+
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--gold);
+  color: var(--on-gold);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+h1.page-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 18px 0 4px;
+}
+
+.page-sub { color: var(--muted); margin: 0 0 18px; }
+
+section { margin: 22px 0; }
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.section-head h2 {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.section-head a { font-size: 14px; color: var(--muted); text-decoration: none; }
+
+/* ---------- Bottom navigation (Fitts + Jakob) ---------- */
+
+.tabbar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 30;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.tabbar-inner {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 58px;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tab svg { width: 23px; height: 23px; }
+
+.tab.active { color: var(--gold-deep); }
+[data-theme="dark"] .tab.active { color: var(--gold); }
+
+.tab-brand {
+  display: none; /* shown only once the tabbar becomes a sidebar, below */
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  padding: 4px 14px 22px;
+}
+
+.rail-footer { display: none; } /* shown only once the tabbar becomes a sidebar, below */
+
+/* ---------- Journey strip (signature element) ---------- */
+
+.journey {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+
+.journey .bus-name { font-weight: 800; font-size: 15px; }
+.journey .route-label { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+.journey-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 28px 2px 6px;
+}
+
+.journey-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex: none;
+}
+
+.journey-dot.is-rest {
+  width: 14px;
+  height: 14px;
+  box-shadow: 0 0 0 3px rgba(232, 169, 61, 0.28);
+}
+
+.journey-seg {
+  height: 3px;
+  background: linear-gradient(90deg, var(--gold), var(--gold-deep));
+  flex: 1;
+  opacity: 0.85;
+}
+
+.journey-stops {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  gap: 4px;
+}
+
+.journey-stops span { flex: 1; text-align: center; }
+.journey-stops span:first-child { text-align: left; }
+.journey-stops span:last-child { text-align: right; }
+
+/* ---------- Live bus marker (operator-updated position, not GPS) ---------- */
+
+.bus-marker {
+  position: absolute;
+  top: -22px;
+  left: 0;
+  transform: translateX(-50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #14100a;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow);
+  /* Gliding transition on "left" is what makes the marker visibly travel
+     to its new spot when bus-position.js polls in an updated position,
+     instead of just jumping there. */
+  transition: left 1.2s ease;
+}
+
+.bus-marker svg { width: 15px; height: 15px; }
+
+.bus-marker.at-stop { animation: bus-pulse 1.8s ease-in-out infinite; }
+.bus-marker.in-transit { animation: bus-bob 0.9s ease-in-out infinite; }
+
+@keyframes bus-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(232, 169, 61, 0.45), var(--shadow); }
+  50% { box-shadow: 0 0 0 8px rgba(232, 169, 61, 0), var(--shadow); }
+}
+
+@keyframes bus-bob {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-3px); }
+}
+
+/* ---------- Route timeline (schematic, not a geo map — works fully offline) ---------- */
+
+.route-timeline { padding: 2px; }
+
+.route-stop {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 12px;
+}
+
+.route-marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.route-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 3px solid var(--gold);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.route-stop.is-rest .route-dot {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  background: var(--gold);
+}
+
+.route-line {
+  flex: 1;
+  width: 2px;
+  min-height: 30px;
+  background: var(--line);
+  margin-top: 2px;
+}
+
+.route-info { padding-bottom: 22px; }
+.route-name { font-weight: 700; color: var(--ink); }
+.route-stop.is-rest .route-name { color: var(--gold-deep); }
+[data-theme="dark"] .route-stop.is-rest .route-name { color: var(--gold); }
+
+.badge.rest-badge {
+  background: var(--gold);
+  color: #14100a;
+  margin-top: 4px;
+  display: inline-block;
+}
+
+/* ---------- Cards & grids ---------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.menu-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  min-height: 108px;
+}
+
+.menu-card:active { background: var(--surface-2); }
+
+.menu-card .icon {
+  width: 38px; height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--gold-deep);
+}
+[data-theme="dark"] .menu-card .icon { color: var(--gold); }
+
+.menu-card .icon svg { width: 21px; height: 21px; }
+.menu-card .label { font-weight: 800; font-size: 16px; letter-spacing: -0.01em; }
+.menu-card .count { color: var(--muted); font-size: 13px; }
+
+.media-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.media-card {
+  text-decoration: none;
+  display: block;
+}
+
+/* 2:3 is the standard movie-poster ratio, so uploaded posters fill the tile
+   without cropping. Album art is square, hence the --square variant. */
+.media-thumb {
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--surface-2), var(--line));
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.media-thumb--square { aspect-ratio: 1; }
+
+.media-thumb svg { width: 30px; height: 30px; opacity: 0.8; }
+
+.media-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Auto-generated poster when no cover was uploaded (no internet = no TMDB/Spotify art) */
+.media-thumb.is-generated {
+  position: relative;
+  color: #fff;
+}
+
+.poster-initial {
+  font-size: 44px;
+  font-weight: 800;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
+}
+
+.media-thumb--square .poster-initial { font-size: 34px; }
+
+.media-thumb .play-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.38);
+  display: grid;
+  place-items: center;
+}
+
+.media-thumb .play-badge svg { width: 13px; height: 13px; opacity: 1; }
+
+.media-card .title {
+  font-weight: 700;
+  font-size: 14px;
+  margin-top: 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.media-card .meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+/* ---------- Lists (music rows, contacts, news) ---------- */
+
+.rowlist { display: flex; flex-direction: column; }
+
+.rowitem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  min-height: var(--tap);
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  background: transparent;
+  border-left: none; border-right: none; border-top: none;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.rowitem:last-child { border-bottom: none; }
+.rowitem:active { background: var(--surface-2); }
+
+.rowitem .row-icon {
+  width: 40px; height: 40px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  color: var(--gold-deep);
+}
+[data-theme="dark"] .rowitem .row-icon { color: var(--gold); }
+.rowitem .row-icon svg { width: 20px; height: 20px; }
+.rowitem .row-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.rowitem .row-icon.is-generated { color: #fff; font-weight: 800; font-size: 15px; }
+
+.rowitem .row-main { flex: 1; min-width: 0; }
+.rowitem .row-title { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rowitem .row-sub { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rowitem .row-end { color: var(--muted); font-size: 13px; flex: none; }
+
+.rowitem.playing .row-title { color: var(--gold-deep); }
+[data-theme="dark"] .rowitem.playing .row-title { color: var(--gold); }
+
+/* ---------- Buttons (large targets, one vocabulary) ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 0 22px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  text-decoration: none;
+  letter-spacing: -0.01em;
+}
+
+.btn-primary { background: var(--gold); color: var(--on-gold); }
+.btn-primary:active { background: var(--gold-deep); }
+
+.btn-quiet {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.btn-quiet:active { background: var(--surface-2); }
+
+.btn-danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+.btn-danger:active { background: rgba(198, 69, 60, 0.1); }
+
+.btn-block { width: 100%; }
+.btn-sm { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
+
+.btn-emergency {
+  background: var(--danger);
+  color: #fff;
+  width: 100%;
+}
+
+/* ---------- Forms (error prevention) ---------- */
+
+.field { margin-bottom: 16px; }
+
+.field label {
+  display: block;
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.field .hint { color: var(--muted); font-size: 13px; margin-top: 5px; }
+.hint-inline { color: var(--muted); font-weight: 400; font-size: 0.85em; }
+
+input[type="text"], input[type="password"], input[type="date"],
+input[type="number"], select, textarea {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 14px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+textarea { min-height: 120px; resize: vertical; }
+
+input:focus, select:focus, textarea:focus, .btn:focus-visible, a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+input[type="file"] { width: 100%; padding: 10px 0; font: inherit; color: var(--muted); }
+
+/* ---------- Toast (visibility of system status) ---------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%) translateY(20px);
+  z-index: 50;
+  background: var(--ink);
+  color: var(--bg);
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  max-width: min(92vw, 480px);
+  text-align: center;
+}
+
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.error { background: var(--danger); color: #fff; }
+
+/* ---------- Important-announcement popup ----------
+   Drops from the top of the viewport regardless of which passenger page is
+   open (assets/js/announcement.js polls for it) — the toast/miniplayer own
+   the bottom of the screen already, and a top banner is the shape people
+   already read as "the system has something to tell you", separate from
+   routine status messages. */
+.announce-pop {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  z-index: 70;
+  width: min(92vw, 420px);
+  transform: translateX(-50%) translateY(-140%);
+  transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+  pointer-events: none;
+}
+
+.announce-pop.show {
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+
+.announce-pop-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.24);
+  padding: 14px 14px 12px;
+}
+
+.announce-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.announce-pop-badge {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold-deep);
+}
+[data-theme="dark"] .announce-pop-badge { color: var(--gold); }
+
+.announce-pop-close {
+  width: 28px; height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+}
+.announce-pop-close svg { width: 16px; height: 16px; }
+
+.announce-pop-title { font-weight: 800; font-size: 15px; margin-bottom: 4px; }
+
+.announce-pop-excerpt {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 12px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.announce-pop-actions { display: flex; gap: 8px; }
+.announce-pop-actions .btn { flex: 1; }
+
+/* ---------- Keyboard shortcuts help ----------
+   A centered dialog rather than the slide-in shape used above/below --
+   opened deliberately (the "?" key or the desktop rail button), not pushed
+   at the passenger, so it reads as "something you asked for" instead of
+   "something the system is telling you". */
+.shortcuts-help {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 12, 16, 0);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, background 0.2s ease, visibility 0s linear 0.2s;
+}
+.shortcuts-help.show {
+  opacity: 1;
+  visibility: visible;
+  background: rgba(10, 12, 16, 0.5);
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.shortcuts-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+  padding: 16px;
+  width: min(92vw, 380px);
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.shortcuts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.shortcuts-list { display: flex; flex-direction: column; gap: 12px; }
+.shortcuts-list > div { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.shortcuts-list span { color: var(--muted); }
+
+.shortcuts-list kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+}
+
+.rail-footer-shortcuts kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  font-size: 10px;
+}
+
+/* ---------- Upload progress ---------- */
+
+.progress {
+  height: 10px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  overflow: hidden;
+  display: none;
+  margin-top: 14px;
+}
+
+.progress.active { display: block; }
+
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--gold), var(--gold-deep));
+  transition: width 0.15s linear;
+}
+
+.progress-label { display: none; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.progress-label.active { display: block; }
+
+/* ---------- Info tabs (proximity grouping) ---------- */
+
+.seg {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 6px;
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 4px 4px 10px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  /* A thin, rounded scrollbar in the app's own colours, rather than the
+     browser's default grey/white track — keeps the "more sections this
+     way" affordance for desktop admins without looking out of place. */
+  scrollbar-width: thin;                          /* Firefox */
+  scrollbar-color: var(--line) transparent;        /* Firefox: thumb, track */
+}
+
+.seg::-webkit-scrollbar { height: 6px; }           /* Chrome, Safari, Edge */
+.seg::-webkit-scrollbar-track { background: transparent; }
+.seg::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 999px;
+}
+.seg::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+.seg button {
+  min-height: 40px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.seg button.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+
+.pane { display: none; }
+.pane.active { display: block; }
+
+/* ---------- Video player page ---------- */
+
+.player-shell {
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--line);
+  position: relative;
+}
+
+.player-shell video { display: block; width: 100%; }
+
+/* Rotate/fullscreen control — sits over the top-right corner of the video.
+   Phones with rotation lock switched on (very common — passengers often
+   leave it on) had no way to watch in landscape without leaving the app
+   to hunt for that system toggle. This does it from inside the player. */
+.player-rotate {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.player-rotate svg { width: 20px; height: 20px; }
+
+/* Fallback path for phones without the Orientation Lock API (notably every
+   iPhone) — the video itself is rotated and resized to fill the screen
+   sideways, rather than relying on an API that simply isn't there. */
+.player-shell.is-faux-landscape {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  border-radius: 0;
+  border: 0;
+  width: 100vh;
+  height: 100vw;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+.player-shell.is-faux-landscape video { width: 100%; height: 100%; object-fit: contain; }
+body.player-locked { overflow: hidden; }
+
+/* Buffering spinner — shown while the video is waiting on data from the
+   server, which on a laptop-grade server under load from several phones at
+   once is exactly the moment a passenger needs to know it's still working
+   and not just stuck. */
+.player-spinner {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+.player-spinner.active { display: flex; }
+
+.spinner-ring {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 255, 255, 0.25);
+  border-top-color: var(--gold);
+  animation: spinner-spin 0.8s linear infinite;
+}
+
+@keyframes spinner-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Custom video controls ----------
+   A tap-to-reveal bar over the video, in place of the browser's own
+   controls — rewind/forward 10s and a countdown to the end alongside the
+   elapsed time, the same shape as the on-screen controls people already
+   know from Netflix and YouTube, rather than whatever a given phone's
+   browser draws by default. */
+.player-shell video { cursor: pointer; }
+
+.vp-controls {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  z-index: 3;
+  padding: 22px 12px 10px;
+  background: linear-gradient(0deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0) 100%);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+.player-shell.controls-visible .vp-controls,
+.player-shell.is-paused .vp-controls {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* Double-tap-to-seek zones — invisible left/right halves layered over the
+   video so passengers can double-tap either side to jump 10s back/forward,
+   the same gesture Netflix and YouTube's mobile apps use. Sits above the
+   video but below the rotate button and the controls bar (both of which
+   still win a click where they overlap, thanks to their higher z-index),
+   and a single tap on either zone falls through to the normal play/pause +
+   reveal-controls behaviour after a short wait to see if a second tap
+   follows. */
+.vp-tap-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.vp-tap-zone-back { left: 0; justify-content: flex-start; }
+.vp-tap-zone-fwd { right: 0; justify-content: flex-end; }
+
+.vp-seek-flash {
+  margin: 0 6%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+.vp-seek-flash svg { width: 34px; height: 34px; }
+.vp-seek-flash span { font-size: 15px; font-weight: 800; }
+.vp-seek-flash.flash-play { animation: vp-flash-pop 0.6s ease; }
+
+@keyframes vp-flash-pop {
+  0% { opacity: 0; transform: scale(0.8); }
+  20% { opacity: 1; transform: scale(1); }
+  75% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+.vp-seek-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.vp-time {
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+  min-width: 34px;
+}
+.vp-time.vp-remaining { text-align: right; }
+
+.vp-seek {
+  position: relative;
+  flex: 1;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+.vp-seek::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.28);
+}
+.vp-seek-fill {
+  position: absolute;
+  left: 0;
+  height: 4px;
+  width: 0;
+  border-radius: 999px;
+  background: var(--gold);
+}
+.vp-seek-handle {
+  position: absolute;
+  left: 0;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--gold);
+  transform: translateX(-50%);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+
+.vp-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: relative;
+}
+
+.vp-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+}
+.vp-btn svg { width: 24px; height: 24px; }
+.vp-btn-lg { width: 52px; height: 52px; }
+.vp-btn-lg svg { width: 30px; height: 30px; }
+
+.vp-skip { position: relative; }
+.vp-skip .vp-skip-n {
+  position: absolute;
+  font-size: 9px;
+  font-weight: 800;
+  top: 51%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.vp-speed {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.vp-speed-label {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.vp-speed-menu {
+  position: absolute;
+  right: 0;
+  bottom: 48px;
+  background: rgba(20,20,24,0.94);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 10px;
+  padding: 6px;
+  display: none;
+  flex-direction: column;
+  min-width: 84px;
+}
+.vp-speed-menu.open { display: flex; }
+.vp-speed-menu button {
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.vp-speed-menu button.active { color: var(--gold); background: rgba(255,255,255,0.08); }
+
+/* "Watched" badge on a poster card — matches the existing stack-badge
+   corner-pill placement used for series, just triggered client-side since
+   passengers have no account for the server to track this against. */
+.watched-badge {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  display: none;
+  align-items: center;
+  gap: 4px;
+}
+.watched-badge svg { width: 11px; height: 11px; }
+.media-card.is-watched .watched-badge { display: inline-flex; }
+.media-card.is-watched .media-thumb { opacity: 0.62; }
+
+/* ---------- Sticky music player ---------- */
+
+.miniplayer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 62px;
+  z-index: 40;
+  display: none;
+  padding: 0 10px;
+}
+.miniplayer.active { display: block; }
+
+/* A film has taken over the audio, so the bar steps aside. */
+body.video-active .miniplayer { display: none; }
+
+.miniplayer-inner {
+  max-width: 640px;
+  margin: 0 auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+  overflow: hidden;
+}
+
+.miniplayer-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px 8px 8px;
+}
+
+/* Tapping the artwork or title opens the full sheet (Jakob's Law). */
+.mp-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.mp-art {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: #fff;
+}
+.mp-art img { width: 100%; height: 100%; object-fit: cover; }
+.art-initial { font-weight: 800; font-size: 16px; }
+
+.miniplayer-card .mp-main { flex: 1; min-width: 0; }
+.miniplayer-card .mp-title { font-weight: 800; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.miniplayer-card .mp-artist { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+
+.mp-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+}
+.mp-btn svg { width: 20px; height: 20px; }
+
+.mp-dismiss { opacity: 0.6; }
+.mp-dismiss svg { width: 16px; height: 16px; }
+.mp-dismiss:hover { opacity: 1; }
+
+/* Thin status line under the bar — indication only, not draggable. */
+.mp-line { height: 2px; background: var(--line); }
+.mp-line-fill { height: 100%; width: 0; background: var(--gold-deep); transition: width 0.15s linear; }
+[data-theme="dark"] .mp-line-fill { background: var(--gold); }
+
+/* ---------- Expanded now-playing sheet ---------- */
+.nowplaying {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+  transform: translateY(100%);
+  transition: transform 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+  visibility: hidden;
+}
+.nowplaying.open { transform: translateY(0); visibility: visible; }
+
+body.np-open { overflow: hidden; }
+
+.np-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0 8px;
+}
+.np-heading {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.np-icon {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.np-icon svg { width: 24px; height: 24px; }
+
+.np-art-wrap {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 12px 0;
+}
+.np-art {
+  width: min(78vw, 340px);
+  aspect-ratio: 1;
+  border-radius: 16px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: #fff;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.28);
+}
+.np-art img { width: 100%; height: 100%; object-fit: cover; }
+.np-art .art-initial { font-size: 76px; }
+
+.np-meta { margin-bottom: 14px; }
+.np-title { font-size: 21px; font-weight: 800; line-height: 1.25; }
+.np-artist { color: var(--muted); font-size: 14px; margin-top: 3px; }
+
+.np-seek {
+  position: relative;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.np-seek::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.np-seek-fill {
+  position: absolute;
+  left: 0;
+  height: 4px;
+  width: 0;
+  border-radius: 999px;
+  background: var(--gold-deep);
+}
+[data-theme="dark"] .np-seek-fill { background: var(--gold); }
+
+.np-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.np-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 18px;
+}
+.np-btn {
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  position: relative;
+}
+.np-btn svg { width: 30px; height: 30px; }
+.np-btn-sm { width: 48px; height: 48px; opacity: 0.7; }
+.np-btn-sm svg { width: 21px; height: 21px; }
+.np-btn-sm.is-on { opacity: 1; color: var(--gold-deep); }
+[data-theme="dark"] .np-btn-sm.is-on { color: var(--gold); }
+
+.np-btn-lg {
+  width: 68px;
+  height: 68px;
+  background: var(--gold-deep);
+  color: #fff;
+}
+[data-theme="dark"] .np-btn-lg { background: var(--gold); color: #14181B; }
+.np-btn-lg svg { width: 32px; height: 32px; }
+
+/* ---------- Adverts strip ---------- */
+
+.ad-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 4px;
+}
+
+.ad-strip img {
+  height: 110px;
+  border-radius: var(--radius-sm);
+  scroll-snap-align: start;
+  border: 1px solid var(--line);
+}
+
+.ad-note { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+
+/* ---------- Empty states (invitation, not mood) ---------- */
+
+.empty {
+  text-align: center;
+  padding: 44px 20px;
+  color: var(--muted);
+}
+
+.empty svg { width: 40px; height: 40px; opacity: 0.6; margin-bottom: 10px; }
+.empty .empty-title { font-weight: 800; color: var(--ink); font-size: 16px; margin-bottom: 4px; }
+
+/* ---------- Admin specifics ---------- */
+
+.admin-topbar { background: var(--surface); }
+
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.stat {
+  padding: 16px;
+}
+
+.stat .stat-num { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+.stat .stat-label { color: var(--muted); font-size: 13px; }
+
+.table-scroll { overflow-x: auto; }
+
+table.admin-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.admin-table th {
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.admin-table td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.admin-table tr:last-child td { border-bottom: none; }
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.badge.live { background: rgba(30, 122, 90, 0.14); color: var(--green); }
+
+/* ---------- Utility ---------- */
+
+.mt-0 { margin-top: 0; }
+.mt-1 { margin-top: 8px; }
+.mt-2 { margin-top: 16px; }
+.mb-2 { margin-bottom: 16px; }
+.stack > * + * { margin-top: 12px; }
+.pad { padding: 16px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.text-center { text-align: center; }
+
+.icon-btn {
+  width: 42px; height: 42px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.icon-btn svg { width: 19px; height: 19px; }
+
+/* Hamburger — only ever a sidebar toggle, so it has nothing to do below
+   the 900px rail breakpoint and stays out of the way on phones. */
+.sidebar-toggle { display: none; }
+
+/* Larger screens: centre content, and let cards grow rather than just
+   multiplying — a fixed column count means each card gets narrower as
+   the screen widens, which is backwards on a desktop with room to spare. */
+@media (min-width: 700px) {
+  .media-grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
+  .menu-grid { grid-template-columns: repeat(4, 1fr); }
+  .stat-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Tablet and up: a persistent side rail replaces the bottom bar — the
+   bottom bar is a phone pattern (thumb reach on a device held in one
+   hand); once there's room for it, a side rail is the one people already
+   know from every desktop video app, and it stops eating vertical space
+   that a mouse-and-keyboard visitor doesn't need saved. */
+@media (min-width: 900px) {
+  /* Pin the topbar back once there's a desktop rail alongside it — see the
+     mobile-first rule on .topbar itself for why it scrolls away below this. */
+  .topbar { position: sticky; top: 0; }
+  .browse-sticky { top: var(--topbar-h); }
+
+  /* Scoped to body.has-sidebar (passenger pages only) rather than a bare
+     body selector — admin pages share this stylesheet but have no
+     .tabbar to turn into a rail, so an unscoped padding-left here just
+     left a blank gutter with nothing in it on every admin screen. */
+  body.has-sidebar {
+    padding-left: var(--rail-w);
+    transition: padding-left 0.22s cubic-bezier(.4,0,.2,1);
+  }
+
+  body.has-sidebar .tabbar {
+    left: 0;
+    right: auto;
+    top: 0;
+    bottom: 0;
+    width: var(--rail-w);
+    border-top: 0;
+    border-right: 1px solid var(--line);
+    padding-bottom: 0;
+    transition: width 0.22s cubic-bezier(.4,0,.2,1);
+    /* Column so .rail-footer (a plain sibling of .tabbar-inner, appended
+       right after it) naturally settles at the bottom of the rail once
+       .tabbar-inner stops claiming the full height below — see the
+       flex:1/min-height:0 pairing on .tabbar-inner just below. */
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.has-sidebar .tab-brand { display: flex; }
+
+  body.has-sidebar .tabbar-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    max-width: none;
+    padding: 22px 12px;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  /* Expanded rail: icon + label side by side, same shape a desktop video
+     app's nav always has. This is the default — the collapsed variant
+     right below only applies once the hamburger switches it on. */
+  body.has-sidebar .tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 46px;
+    border-radius: 10px;
+    padding: 0 14px;
+    font-size: 15px;
+    white-space: nowrap;
+    transition: background 0.15s ease, padding 0.22s ease, font-size 0.22s ease;
+  }
+
+  body.has-sidebar .tab:hover { background: var(--surface-2); }
+  body.has-sidebar .tab.active { background: var(--surface-2); }
+
+  body.has-sidebar .tab svg { width: 21px; height: 21px; flex: none; transition: width 0.22s ease, height 0.22s ease; }
+
+  /* Hamburger toggle — lives in the topbar, but it only does anything
+     once there's a rail to collapse. */
+  body.has-sidebar .sidebar-toggle { display: grid; }
+  body.has-sidebar .topbar-inner { justify-content: space-between; }
+
+  /* The miniplayer and toasts centre on the whole viewport width by
+     default; once the rail takes the left edge, they should centre on
+     the remaining space instead, or they read as off-centre. Both track
+     --rail-w, so they slide in step with the rail as it collapses. */
+  body.has-sidebar .miniplayer, body.has-sidebar .toast { left: var(--rail-w); transition: left 0.22s cubic-bezier(.4,0,.2,1); }
+  body.has-sidebar .miniplayer-inner { margin: 0 auto; }
+  body.has-sidebar .toast { left: calc(50% + (var(--rail-w) / 2)); transform: translateX(-50%) translateY(20px); }
+  body.has-sidebar .toast.show { transform: translateX(-50%) translateY(0); }
+
+  body.has-sidebar .announce-pop { left: calc(50% + (var(--rail-w) / 2)); transition: left 0.22s cubic-bezier(.4,0,.2,1), transform 0.3s cubic-bezier(.4,0,.2,1); }
+
+  .media-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .menu-grid { grid-template-columns: repeat(4, 1fr); }
+
+  /* Everything up to here only moved the content area aside for the rail;
+     it was still stuck at the same 640px reading width used on a phone,
+     so a grid of posters had no more room to work with than it did on
+     mobile — this is what actually gives the desktop layout the extra
+     space that makes bigger cards possible. Scoped to has-sidebar so
+     admin's own tables and cards, which already use the full width,
+     aren't affected. */
+  body.has-sidebar .wrap, body.has-sidebar .topbar-inner { max-width: var(--maxw-wide); }
+
+  /* The rail already carries the brand mark, so the top bar showing it a
+     second time right next to it was pure repetition. */
+  body.has-sidebar .topbar .brand { display: none; }
+
+  /* ---- Collapsed rail (hamburger toggled off) ----
+     Drops back to the same icon-over-label shape the bottom tab bar
+     already uses on phones — narrow, centred, unmistakably a nav rather
+     than a stray column of icons. */
+  html[data-sidebar="collapsed"] body.has-sidebar .tab-brand {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  html[data-sidebar="collapsed"] body.has-sidebar .tab-brand span:last-child { display: none; }
+
+  html[data-sidebar="collapsed"] body.has-sidebar .tab {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 58px;
+    padding: 6px 2px;
+    border-radius: 12px;
+    font-size: 10px;
+    white-space: normal;
+  }
+  html[data-sidebar="collapsed"] body.has-sidebar .tab svg { width: 22px; height: 22px; }
+
+  html[data-sidebar="collapsed"] .sidebar-toggle { color: var(--gold-deep); }
+  [data-theme="dark"] html[data-sidebar="collapsed"] .sidebar-toggle { color: var(--gold); }
+
+  /* Rail footer — pinned to the bottom of the rail by the flex column set
+     up on .tabbar above, so the space below the 5 nav links reads as
+     "designed to end here" instead of just trailing off blank. Shows the
+     bus/route the operator configured (Route settings), so it doubles as a
+     quiet reminder of which trip's content this is, in case an operator
+     runs this same laptop across more than one route. */
+  body.has-sidebar .rail-footer {
+    display: block;
+    flex: none;
+    padding: 14px 18px calc(14px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+  }
+
+  body.has-sidebar .rail-footer-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  body.has-sidebar .rail-footer-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gold);
+    flex: none;
+    box-shadow: 0 0 0 3px rgba(232, 169, 61, 0.22);
+  }
+
+  body.has-sidebar .rail-footer-route {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.has-sidebar .rail-footer-shortcuts {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  body.has-sidebar .rail-footer-shortcuts:hover { color: var(--ink); }
+
+  html[data-sidebar="collapsed"] body.has-sidebar .rail-footer { display: none; }
+}
+
+/* ---------- Desktop scrollbars (YouTube-style: thin, quiet, rounded) ----------
+   Left at the browser default below 900px — phones already hide/overlay
+   their scrollbars, so there's nothing worth restyling there, and a
+   12px-wide custom bar would just eat into a narrow layout. */
+@media (min-width: 900px) {
+  html { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--line);
+    border-radius: 999px;
+    /* Transparent border + padding-box clip is what makes the thumb look
+       thinner than the full scrollbar gutter, floating in the middle of
+       it — the same look YouTube's own bar has — without hardcoding a
+       page-background colour that would go wrong against the rail or any
+       future surface colour. */
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+  ::-webkit-scrollbar-corner { background: transparent; }
+}
+
+@media (min-width: 1200px) {
+  .media-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* ---------- Import from disk ---------- */
+.import-row { padding: 14px 16px; }
+
+.import-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.import-head input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  flex: none;
+  accent-color: var(--gold-deep);
+}
+
+.import-name {
+  font-weight: 700;
+  font-size: 14px;
+  word-break: break-all;
+  display: block;
+}
+
+.import-fields { margin-top: 10px; }
+.import-fields .field { margin-bottom: 10px; }
+.import-fields .field:last-child { margin-bottom: 0; }
+
+.field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---------- Series ---------- */
+.stack-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.01em;
+}
+
+.media-thumb { position: relative; }
+
+.backlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 4px;
+  min-height: 44px;
+}
+
+.backlink svg { width: 18px; height: 18px; }
+
+/* ---------- Shared player bits ---------- */
+.mp-btn-sm {
+  width: 36px;
+  height: 36px;
+  position: relative;
+  opacity: 0.75;
+}
+.mp-btn-sm svg { width: 16px; height: 16px; }
+.mp-btn-sm.is-on { opacity: 1; color: var(--gold-deep); }
+[data-theme="dark"] .mp-btn-sm.is-on { color: var(--gold); }
+
+.mp-badge {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* ---------- Page swap loading state ---------- */
+main.is-loading {
+  opacity: 0.55;
+  transition: opacity 0.12s ease;
+  pointer-events: none;
+}
+
+/* ---------- Search bar (pill, icon-left, Spotify-style) ---------- */
+
+.search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-field input[type="search"] {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 44px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-field input[type="search"]::placeholder { color: var(--muted); }
+
+/* Safari/iOS draws its own clear (x) button inside a search input; ours
+   replaces it with .search-clear below, so the native one is hidden to
+   avoid showing two. */
+.search-field input[type="search"]::-webkit-search-cancel-button,
+.search-field input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  display: none;
+}
+
+.search-field input[type="search"]:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 14px;
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search-clear {
+  position: absolute;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.search-clear svg { width: 15px; height: 15px; }
+.search-clear:active { background: var(--line); }
+
+/* Sticks the search field (and, on movies.php, the category pills right
+   below it) to the top of the viewport as the passenger scrolls a long
+   list — an opaque background is required or the grid would show through
+   behind it while scrolling. On phones .topbar scrolls away with the page
+   (see above), so this is the first thing to pin, at top:0. Once .topbar
+   itself goes sticky at the 900px rail breakpoint, this offsets by
+   --topbar-h instead so the two don't stack on top of each other. */
+.browse-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: var(--bg);
+  padding-top: 2px;
+}
+
+/* ---------- Category filter pills ---------- */
+
+.cat-pills {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  margin: 0 -16px 16px;
+  padding: 2px 16px 6px;
+}
+.cat-pills::-webkit-scrollbar { display: none; }
+
+.pill {
+  flex: none;
+  white-space: nowrap;
+  min-height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+
+.pill.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--on-gold);
+}
+
+/* JS-driven filter toggle — a plain class rather than the [hidden]
+   attribute, since .media-card already sets its own author-level `display`
+   (making the attribute alone unreliable to override without !important
+   here anyway). */
+.pill-hidden { display: none !important; }
+
