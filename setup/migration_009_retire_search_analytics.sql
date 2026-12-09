@@ -1,0 +1,21 @@
+-- Migration: retire search_analytics.
+-- Run once in phpMyAdmin (SQL tab) on the "busportal" database, if you want to.
+--
+-- Storing what passengers search for -- even in aggregate, with no name or
+-- device attached -- was flagged as a privacy concern: the point of a search
+-- log is to describe *intent*, which is exactly the part that matters for
+-- privacy even when it can't be tied back to a specific rider. The app no
+-- longer writes to this table (track_search.php has been removed, and
+-- search.js no longer calls it); recommendations are now driven instead by
+-- content-based scoring (item metadata only, see includes/functions.php) and
+-- the `plays` aggregate counter table (setup/migration_008_plays.sql), which
+-- records "how many times has this item been played" and never what anyone
+-- typed.
+--
+-- This migration is optional and destructive: it drops the table and
+-- whatever historical search terms it still holds. Skip it if you'd rather
+-- keep that history around for now -- nothing in the app reads or writes
+-- this table either way (admin/analytics.php, which used to display it, has
+-- been removed entirely).
+
+DROP TABLE IF EXISTS search_analytics;
